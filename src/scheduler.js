@@ -35,24 +35,47 @@ function getLocalDateTime(timezone, date = new Date()) {
 	};
 }
 
-function createBirthdayEmbed(birthdays) {
-	const names = birthdays.map(({ username }) => username || "Unknown User");
-	const nameList = names.length > 1
-		? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-		: names[0];
-	const userList = birthdays
-		.map(({ username, userid }) => /^\d{17,20}$/.test(userid || "")
-			? `- ${username || "Unknown"} (<@${userid}>)`
-			: `- ${username || "Unknown"}`)
-		.join("\n");
+function createBirthdayEmbed(birthdays, date) {
+	const count = birthdays.length;
+	const lines = birthdays.map(({ username, userid }) => {
+		const name = username || "Birthday friend";
+		return /^\d{17,20}$/.test(userid || "") ? `🎂 <@${userid}>` : `🎂 ${name}`;
+	});
+	const birthdayFields = [];
+	let fieldLines = [];
+	let fieldLength = 0;
+	for (const line of lines) {
+		if (fieldLines.length && fieldLength + line.length + 1 > 1024) {
+			birthdayFields.push({
+				name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
+				value: fieldLines.join("\n")
+			});
+			fieldLines = [];
+			fieldLength = 0;
+		}
+		fieldLines.push(line);
+		fieldLength += line.length + 1;
+	}
+	if (fieldLines.length && birthdayFields.length < 24) {
+		birthdayFields.push({
+			name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
+			value: fieldLines.join("\n")
+		});
+	}
 
 	return new EmbedBuilder()
-		.setColor(0xf1c40f)
-		.setAuthor({ name: "Birthday reminder" })
-		.setTitle("Birthdays today")
-		.setDescription(`It's ${nameList}'s birthday(s) today.`)
-		.addFields({ name: "Today's users", value: userList.slice(0, 1024) })
-		.setFooter({ text: "Birthday Bot" })
+		.setColor(0xffc857)
+		.setAuthor({ name: "Birthday Bot • Celebration time" })
+		.setTitle(count === 1 ? "🎂 Happy Birthday!" : "🎉 Happy Birthdays!")
+		.setDescription(count === 1
+			? "Today is all about celebrating one very special person. Make it a great one!"
+			: `We're celebrating **${count} birthday stars** today. Join us in wishing them a wonderful day!`)
+		.addFields(
+			...birthdayFields,
+			{ name: "📅 Birthday date", value: date || "Today", inline: true },
+			{ name: "🎈 From", value: "Your Birthday Bot", inline: true }
+		)
+		.setFooter({ text: "Cake, candles, and good wishes for your day ✨" })
 		.setTimestamp();
 }
 
@@ -85,7 +108,7 @@ export async function sendBirthdayNotifications(client, settings, date = new Dat
 	const birthdayUserIds = [...new Set(birthdays
 		.map(({ userid }) => userid)
 		.filter((id) => /^\d{17,20}$/.test(id || "")))];
-	const message = { embeds: [createBirthdayEmbed(birthdays)] };
+	const message = { embeds: [createBirthdayEmbed(birthdays, localDateTime.date)] };
 
 	if (settings.destination === "dm") {
 		for (const userId of birthdayUserIds) {
@@ -143,7 +166,7 @@ export function runBirthdayJob(date, channel) {
 
 	channel.send({
 		content: mentions || undefined,
-		embeds: [createBirthdayEmbed(users)]
+		embeds: [createBirthdayEmbed(users, targetedDate)]
 	}).catch((err) => console.error("Could not send birthday message:", err));
 
 	return birthdays;
