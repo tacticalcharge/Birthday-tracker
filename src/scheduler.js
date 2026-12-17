@@ -42,25 +42,38 @@ function createBirthdayEmbed(birthdays, date) {
 		return /^\d{17,20}$/.test(userid || "") ? `🎂 <@${userid}>` : `🎂 ${name}`;
 	});
 	const birthdayFields = [];
+	const maxBirthdayFields = 22;
+	let omittedBirthdays = 0;
 	let fieldLines = [];
 	let fieldLength = 0;
 	for (const line of lines) {
 		if (fieldLines.length && fieldLength + line.length + 1 > 1024) {
-			birthdayFields.push({
-				name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
-				value: fieldLines.join("\n")
-			});
+			if (birthdayFields.length < maxBirthdayFields) {
+				birthdayFields.push({
+					name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
+					value: fieldLines.join("\n")
+				});
+			} else {
+				omittedBirthdays += fieldLines.length;
+			}
 			fieldLines = [];
 			fieldLength = 0;
 		}
 		fieldLines.push(line);
 		fieldLength += line.length + 1;
 	}
-	if (fieldLines.length && birthdayFields.length < 24) {
-		birthdayFields.push({
-			name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
-			value: fieldLines.join("\n")
-		});
+	if (fieldLines.length) {
+		if (birthdayFields.length < maxBirthdayFields) {
+			birthdayFields.push({
+				name: birthdayFields.length ? "More birthday stars" : count === 1 ? "Today's birthday" : "Today's birthday stars",
+				value: fieldLines.join("\n")
+			});
+		} else {
+			omittedBirthdays += fieldLines.length;
+		}
+	}
+	if (omittedBirthdays) {
+		birthdayFields.push({ name: "More birthdays", value: `${omittedBirthdays} additional birthday(s). Use /birthday all to see the full list.` });
 	}
 
 	return new EmbedBuilder()
