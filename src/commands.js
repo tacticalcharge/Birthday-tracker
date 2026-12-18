@@ -126,6 +126,27 @@ async function handleBirthdayCommand(interaction) {
 			}
 			return;
 		}
+		case "next": {
+			try {
+				const today = getDateInTimezone(getSettings().timezone || "UTC");
+				const birthdays = listAllBirthdays()
+					.map((birthday) => ({ ...birthday, daysUntil: daysUntilBirthday(birthday.date, today) }))
+					.sort((left, right) => left.daysUntil - right.daysUntil);
+				if (!birthdays.length) {
+					await interaction.reply({ content: "No birthdays are registered yet.", ephemeral: true });
+					return;
+				}
+				const { daysUntil, date } = birthdays[0];
+				const timing = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
+				const lines = birthdays.filter((birthday) => birthday.daysUntil === daysUntil)
+					.map(({ username }) => `• ${username || "Unknown user"}`);
+				await replyWithLines(interaction, `Next birthday — ${date} (${timing}):`, lines);
+			} catch (error) {
+				console.error("Error finding the next birthday:", error);
+				if (!interaction.replied) await interaction.reply({ content: "There was an error reading birthdays.", ephemeral: true });
+			}
+			return;
+		}
 		case "upcoming": {
 			try {
 				const days = interaction.options.getInteger("days") ?? 30;
@@ -193,6 +214,7 @@ export async function handleCommandInteraction(interaction, client) {
 				{ name: "/birthday remove", value: "Remove a birthday." },
 				{ name: "/birthday list", value: "List birthdays for a date." },
 				{ name: "/birthday all", value: "Show all registered birthdays." },
+				{ name: "/birthday next", value: "Show the next birthday or birthdays." },
 				{ name: "/birthday upcoming", value: "Show birthdays within a chosen range." },
 				{ name: "/birthday find", value: "Look up a user's birthday." },
 				{ name: "/settings", value: "Configure reminder delivery and schedule." },

@@ -13,7 +13,7 @@ A Discord bot that stores birthdays by `DD-MM` and sends one scheduled reminder 
 
 Every command is restricted to the user allowlist, regardless of server permissions. `OWNER_ID` is always allowed; additional users are stored in `src/data/access.json`. The owner can use `/access add`, `/access remove`, and `/access list`; allowed users can use `/access list`. No Manage Server permission is required for access.
 
-`/birthday all` lists every record, `/birthday upcoming` shows the next 30 days by default (or a chosen range up to 365 days), and `/birthday find user:<member>` looks up one member.
+`/birthday all` lists every record, `/birthday next` shows the nearest birthday or birthdays, `/birthday upcoming` shows the next 30 days by default (or a chosen range up to 365 days), and `/birthday find user:<member>` looks up one member.
 
 ## Data and behavior
 

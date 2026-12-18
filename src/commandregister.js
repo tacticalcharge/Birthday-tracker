@@ -60,6 +60,9 @@ export const commands = [
 			.setName("all")
 			.setDescription("Show every registered birthday"))
 		.addSubcommand((subcommand) => subcommand
+			.setName("next")
+			.setDescription("Show the next birthday or birthdays"))
+		.addSubcommand((subcommand) => subcommand
 			.setName("upcoming")
 			.setDescription("Show birthdays coming up in the selected number of days")
 			.addIntegerOption((option) => option
